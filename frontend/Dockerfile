@@ -1,4 +1,4 @@
-FROM node:22-alpine AS builder
+FROM oven/bun:1.4.4-alpine AS builder
 
 WORKDIR /app
 
@@ -9,12 +9,12 @@ ENV NEXT_PUBLIC_API_BASE=${NEXT_PUBLIC_API_BASE}
 ARG BACKEND_URL=http://localhost:8080
 ENV BACKEND_URL=${BACKEND_URL}
 
-COPY package.json package-lock.json ./
-RUN npm ci
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
 
 COPY . .
 
-RUN npm run build
+RUN bun run build
 
 # 运行镜像
 FROM node:22-alpine

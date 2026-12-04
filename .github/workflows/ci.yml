@@ -1,7 +1,7 @@
 name: CI
 
 # 推送 / PR 时执行：
-#   frontend  — ESLint + 单测覆盖率门槛 + next build + npm audit
+#   frontend  — ESLint + 单测覆盖率门槛 + next build + bun audit
 #   backend   — go vet + go test -race + 编译 + govulncheck
 #   config    — nginx -t + docker compose 配置校验（防止配置类问题上线）
 #   e2e       — 起整套依赖跑 Playwright（PR / main）
@@ -41,26 +41,28 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
 
       - name: 安装依赖
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: 依赖安全审计（阻断 critical）
-        run: npm audit --audit-level=critical
+        run: bun audit --audit-level=critical
 
       - name: ESLint
-        run: npm run lint
+        run: bun run lint
 
       - name: 单元测试 + 覆盖率门槛
-        run: npm run test:coverage
+        run: bun run test:coverage
 
       - name: 构建
         env:
           BACKEND_URL: http://localhost:8080
           NEXT_PUBLIC_API_BASE: /api/v1
-        run: npm run build
+        run: bun run build
 
   backend:
     name: Backend (vet + test + build)
@@ -181,12 +183,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
 
       - name: 安装前端依赖
         working-directory: frontend
-        run: npm ci
+        run: bun install --frozen-lockfile
 
       - name: 构建并启动前端
         working-directory: frontend
@@ -194,7 +198,7 @@ jobs:
           BACKEND_URL: http://localhost:8080
           NEXT_PUBLIC_API_BASE: /api/v1
         run: |
-          npm run build
+          bun run build
           # output: standalone → 必须直接跑 server.js，next start 不支持
           cp -r .next/static .next/standalone/.next/static
           cp -r public .next/standalone/public
@@ -213,7 +217,7 @@ jobs:
 
       - name: 安装 Playwright 浏览器
         working-directory: frontend
-        run: npx playwright install --with-deps chromium
+        run: bunx playwright install --with-deps chromium
 
       - name: 运行 E2E
         working-directory: frontend
@@ -222,7 +226,7 @@ jobs:
           API_BASE: http://localhost:8080/api/v1
           ADMIN_EMAIL: test@qq.com
           ADMIN_PASSWORD: "12345678"
-        run: npm run test:e2e
+        run: bun run test:e2e
 
       - name: 收集日志
         if: always()
