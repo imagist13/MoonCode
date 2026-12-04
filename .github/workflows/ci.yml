@@ -256,7 +256,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     needs: [frontend, backend, config, e2e]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # PR 也构建并扫描镜像，确保容器漏洞门禁在合并前生效；仅 main 推送镜像。
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     permissions:
       contents: read
       packages: write
@@ -320,6 +321,7 @@ jobs:
           exit-code: "1"
 
       - name: 推送镜像
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           docker push "$IMAGE_PREFIX-backend:${GITHUB_SHA}"
           docker push "$IMAGE_PREFIX-backend:latest"
