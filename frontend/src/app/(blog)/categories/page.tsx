@@ -54,7 +54,7 @@ export default function CategoriesPage() {
             };
             try {
               const page = await api.get<ArticlePage>(
-                `/articles?current=1&size=${LATEST_PER_FOLDER}&categoryId=${category.id}`,
+                `/articles/condition?current=1&size=${LATEST_PER_FOLDER}&categoryId=${category.id}`,
               );
               const records = page.data?.records ?? [];
               return {
