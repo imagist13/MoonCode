@@ -21,7 +21,12 @@ FROM node:22-alpine
 
 WORKDIR /app
 
-RUN apk add --no-cache curl
+# 运行时只执行 Next standalone server，不需要镜像内置的 npm/npx。
+# 删除它们可避免扫描到与运行无关的 npm 自带依赖漏洞。
+RUN apk add --no-cache curl \
+    && rm -rf /usr/local/lib/node_modules/npm \
+    /usr/local/bin/npm \
+    /usr/local/bin/npx
 
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
